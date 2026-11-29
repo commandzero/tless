@@ -66,14 +66,35 @@ Build metadata records tag, commit, compiler, features, target, host, and suppor
 The release feature set is the manifest default, with TOON always enabled and
 S-expression disabled.
 
-For a local native packaging check, run:
+Reproduce the version-tag workflow on a clean checkout using the following jobs.
+
+| Job | Local equivalent |
+| --- | --- |
+| `validate` | On Ubuntu 24.04 x86-64 at the reviewed tag, run `scripts/release.sh check "$tag"`, `scripts/preflight.sh`, and `TLESS_TOOLCHAIN=1.87.0 scripts/preflight.sh test`. Fetch `origin/main` and the release tag first. |
+| `package` | On each native target, run `scripts/preflight.sh test` and `scripts/release.sh package "$target"`. Packaging builds, extracts, and runs the binary before writing the checksum. |
+| `draft` | Collect the four archives and sidecars under `dist/` at the same commit. Run `scripts/release.sh verify-assets dist` and `scripts/release.sh notes`. GitHub Actions transfers artifacts and creates the hosted draft on a version tag push. |
+
+For a local macOS arm64 packaging and install check, run:
 
 ```sh
 scripts/release.sh package aarch64-apple-darwin
+version=$(awk -F '"' '/^version =/ { print $2; exit }' Cargo.toml)
+stage=$(mktemp -d)
+tar -xzf "dist/tless-v$version-aarch64-apple-darwin.tar.gz" -C "$stage"
+mkdir "$stage/bin"
+install -m 0755 "$stage/tless" "$stage/bin/tless"
+"$stage/bin/tless" --version
+rm -rf "$stage"
 ```
 
-This writes local artifacts only. It does not tag or publish.
-The packaging script refuses to overwrite existing artifacts.
+The packaging script writes local artifacts and refuses to overwrite them.
+If macOS 27 rejects a proc-macro library with a misaligned LINKEDIT string pool,
+set `CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=none` for the local packaging
+command. This keeps debug information in host build dependencies so the
+pinned compiler can load them. [Rust compiler issue](https://github.com/rust-lang/rust/issues/157750)
+
+Repeat native checks on the remaining targets for release sign-off. Homebrew
+formula installation and pour checks belong to the tap's separate review.
 
 ## Publish and recover
 
