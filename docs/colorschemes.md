@@ -216,9 +216,9 @@ theme names inherit `default` and therefore keep that distinction too.
 
 ## Related references
 
-- [Vim companion palettes](vim-themes.md) lists the 28 bundled palettes and
-  their source role mappings.
-- [Color themes specification](../openspec/specs/color-themes/spec.md) records
-  the selection, configuration, precedence, and built-in palette contracts.
-- [Theme configuration example](../examples/config.yaml) shows named and
-  indexed color overrides.
+1. [Vim companion palettes](vim-themes.md) lists the 28 bundled palettes and
+   their source role mappings.
+2. [Color themes specification](../openspec/specs/color-themes/spec.md) records
+   the selection, configuration, precedence, and built-in palette contracts.
+3. [Theme configuration example](../examples/config.yaml) shows named and
+   indexed color overrides.

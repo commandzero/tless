@@ -28,7 +28,7 @@ Test terminal behavior. Passing a type check does not replace behavior tests.
 ## Local checks
 
 Install rustup and Rust 1.97.1 with rustfmt and Clippy. You also need ShellCheck,
-actionlint 1.7.12, okf 0.2.7, Node.js 20.19 or newer, and OpenSpec 1.11.0.
+jq, actionlint 1.7.12, okf 0.2.7, Node.js 20.19 or newer, and OpenSpec 1.11.0.
 Linux clipboard builds use arboard's Rust X11 backend and need no libxcb
 development packages. Linux preflight also requires `xvfb-run`, `Xvfb`, `xauth`,
 `xclip`, and `less` for native clipboard, help-pager, and terminal-restoration tests
@@ -54,8 +54,6 @@ and private Xauthority file before any clipboard writes. Never enable the marker
 against a desktop display. This tests Linux X11 only, not the macOS clipboard
 backend or desktop/XWayland integration.
 
-CI uses the same script. It runs lint once, tests the minimum compiler on Linux,
-and runs terminal tests on macOS. Release checks cover every supported platform.
 The root crate has no library target, so it has no library doctests.
 
 Tests use disposable files and isolated pseudoterminals. If a test fails because
@@ -75,9 +73,32 @@ into the printed payload while the terminal is temporarily in cooked mode.
 See [TOON acceptance](toon-acceptance.md) for automated native checks and evidence
 scope. Record the automated native results; there is no manual acceptance gate.
 
-For documentation-only edits, run `scripts/validate-docs.sh` locally. It validates
-the complete docs bundle with okf 0.2.7. CI runs this check through preflight,
-including for documentation-only and workflow changes.
+### Match the hosted jobs locally
+
+The `ci` workflow runs on PRs, pushes to main, and manual dispatches. Use its
+preflight modes to reproduce the jobs on a clean checkout of the same source.
+
+| Job | Local equivalent |
+| --- | --- |
+| `policy` | Run `scripts/ci-scope.sh origin/main` for a PR diff and run `PR_TITLE="ci: validate the branch" OPENSPEC_BASE=origin/main OPENSPEC_PR_BODY="$(cat /tmp/pr-description.md)" scripts/preflight.sh pr` with the actual title, body, and target ref. |
+| `preflight` | Run `scripts/preflight.sh source` on Ubuntu 24.04 x86-64 with the pinned tools above. This covers the pinned compiler, full documentation validation, and native X11 checks. |
+| `docs` | Run `scripts/preflight.sh docs` or `scripts/validate-docs.sh`. This validates the complete bundle with okf 0.2.7 and checks filenames. |
+| `compatibility` | Run `TLESS_TOOLCHAIN=1.87.0 scripts/preflight.sh test` on Ubuntu 24.04 x86-64 with the X11 prerequisites, and `scripts/preflight.sh test` on macOS. |
+| `required` | Run `scripts/ci-test.sh` for the scope and result fixtures. `scripts/ci-required-check.sh` takes the scope and the results of policy, preflight, docs, and compatibility in that order. GitHub reports the required check using actual job results. |
+
+Every PR runs the title and OpenSpec contract checks. If the diff is confined
+to `docs/`, `README.md`, and `AGENTS.md`, the only source check is documentation
+validation. All other paths, including workflows, validator scripts, and
+OpenSpec artifacts, select full preflight and compatibility. A rename across
+the documentation boundary uses both paths. Pushes to main and manual CI
+dispatches run the full suite.
+
+On a PR metadata edit, CI can reuse validation from the latest completed
+successful run for that PR, base commit, and head commit. A retargeted PR
+reselects checks from its new diff. If the prior result is missing, unsuccessful,
+or unavailable via the API, CI selects checks from the diff. The fixtures
+simulate those GitHub responses. GitHub provides the events, prior results, and
+required status used for merging.
 
 ## Pull requests
 
@@ -92,8 +113,8 @@ changes. Pure maintenance needs no changelog entry. Preserve upstream commit and
 release history.
 
 Resolve review conversations, pass the `required` CI check, and get maintainer
-review before squash merging into main. Workflow changes run the same checks.
-Dependabot maintains action pins and dependencies.
+review before squash merging into main. Dependabot checks for action and Cargo
+dependency updates weekly.
 
 ## OpenSpec completion gate
 
@@ -155,7 +176,7 @@ The repository's checks require proposal and task files and preserve each
 artifact from the base change at its relative path in the archive. They enforce
 change selection, preservation, archival, and review requirements. OpenSpec
 handles syntax and task validation. The gate does not synchronize or archive
-anything for you. Run `scripts/test-openspec.sh` to test it against fixtures with
+anything for you. Run `scripts/openspec-test.sh` to test it against fixtures with
 the pinned CLI.
 
 ## Compatibility and release ownership
