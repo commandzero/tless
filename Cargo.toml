@@ -41,5 +41,5 @@ serde_json = { version = "=1.0.154", features = ["preserve_order"] }
 
 [dev-dependencies]
 libc = "0.2"
-nix = { version = "0.31.3", default-features = false, features = ["resource"] }
+nix = { version = "0.31.3", default-features = false, features = ["resource", "term"] }
 indoc = "2.0.8"
